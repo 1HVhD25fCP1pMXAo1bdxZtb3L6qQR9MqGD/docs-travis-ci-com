@@ -1,95 +1,112 @@
 ---
 title: Building a Go Project
 layout: en
-permalink: /user/languages/go/
+
 swiftypetags:
   - golang
   - go lang
   - go
 ---
 
-### What This Guide Covers
+## What This Guide Covers
 
-This guide covers build environment and configuration topics specific to Go projects. Please make sure to read our
-[Getting Started](/user/getting-started/) and [general build configuration](/user/customizing-the-build/) guides first.
+<aside markdown="block" class="ataglance">
 
-Go builds are not available on the OSX environment.
+| Go                                          | Default                                                      |
+|:--------------------------------------------|:-------------------------------------------------------------|
+| [Default `install`](#dependency-management) | `travis_install_go_dependencies <go-version> [gobuild-args]` |
+| [Default `script`](#default-build-script)   | `travis_script_go {gobuild-args}`                            |
+| [Matrix keys](#build-matrix)                | `go`, `env`                                                  |
+| Support                                     | [Travis CI](mailto:support@travis-ci.com)                    |
 
-## CI environment for Go Projects
+Minimal example:
 
-Travis CI VMs are 64 bit and currently provide
+```yaml
+language: go
+```
+{: data-file=".travis.yml"}
 
-- recent versions of Go
-- core GNU build toolchain (autotools, make), cmake, scons
+Note that, in order to choose Go 1.10, you must use `go: "1.10"` (a string), not
+`go: 1.10` (a float).  Using a float results in the use of Go 1.1.
+</aside>
 
-Go projects on travis-ci.org assume you use Make or straight Go build tool by default.
+{{ site.data.snippets.linux_windows_note }}
+
+The rest of this guide covers configuring Go projects in Travis CI. If you're
+new to Travis CI please read our [Tutorial](/user/tutorial/) and [build
+configuration](/user/customizing-the-build/) guides first.
 
 ## Specifying a Go version to use
 
 You can use any tagged version of Go, a version with `x` in place of the minor
 or patch level to use the latest for a given major or minor version, or use
-`master` to get the latest version from source.
+`master` to get the latest version from source. All go version management is
+handled by [gimme](https://github.com/travis-ci/gimme).
+
 
 ```yaml
 language: go
 
 go:
-  - 1.x
-  - 1.6
-  - 1.7.x
-  - master
+- 1.x
+- "1.10"
+- 1.11.x
+- master
 ```
+{: data-file=".travis.yml"}
 
-All go version management is handled by [gimme](https://github.com/travis-ci/gimme).
 
-For precise versions pre-installed on the VM, please consult "Build system information" in the build log.
+## Go Modules
+
+Any value set for `GO111MODULE` via `.travis.yml` or repository settings is left
+as-is. If absent, a default value of `GO111MODULE=auto` is set.
 
 ## Go Import Path
 
-The project source code will be placed in `GOPATH/src/github.com/user/repo` by default, but if [vanity imports](https://golang.org/cmd/go/#hdr-Remote_import_paths) are necessary (especially for [`internal` package imports](https://golang.org/cmd/go/#hdr-Internal_Directories)), `go_import_path:` may be specified at the top level of the config, e.g.:
+The project source code will be placed in `GOPATH/src/{repo-source}`, but if
+[vanity imports](https://golang.org/cmd/go/#hdr-Remote_import_paths) are
+necessary (especially for [`internal` package
+imports](https://golang.org/cmd/go/#hdr-Internal_Directories)),
+`go_import_path:` may be specified at the top level of the config, e.g.:
 
 ```yaml
 go_import_path: example.org/pkg/foo
 ```
+{: data-file=".travis.yml"}
 
 ## Dependency Management
 
-By default the install step defers to `go get ./...` or `go get -t ./...` if the version of go is greater than or equal
-to `1.2`.  If any of the following files are present, the default install step will be simply `true`:
+The default `install` step of `travis_install_go_dependencies <go-version>
+[gobuild-args]` will behave differently depending on the Go version specified,
+as well as the presence of certain environment variables and file paths.
+
+If a Makefile is present by any of the following names, then no further actions
+are taken in the `install` step:
 
 - `GNUMakefile`
 - `Makefile`
 - `BSDmakefile`
 - `makefile`
 
-If you need to perform special tasks before your tests can run, override the `install:` key in your `.travis.yml`:
+In all other cases, the command `go get ${gobuild_args} ./...` is run.
 
-```yaml
-install: make get-deps
-```
+### godep support
 
-It is also possible to specify a list of operations, for example, to `go get` remote dependencies:
+There is support included for [godep](https://github.com/tools/godep) when used
+with vendored dependencies such that the `GOPATH` will be prefixed with
+`${TRAVIS_BUILD_DIR}/Godeps/_workspace` and `PATH` will be prefixed with
+`${TRAVIS_BUILD_DIR}/Godeps/_workspace/bin`. Additionally, if the
+`Godeps/_workspace/src` directory does not exist,`godep` will be installed and
+a `godep restore` will be run.
 
-```yaml
-install:
-  - go get github.com/bmizerany/assert
-  - go get github.com/mrb/hob
-```
+It is important to note that using the older style `Godeps.json` at the top
+level is not supported.
 
-See [general build configuration guide](/user/customizing-the-build/) to learn more.
+All of the `godep` integration steps are performed prior to the separate
+`go get` and makefile steps listed above.
 
-### `godep` support
-
-There is support included for [godep](https://github.com/tools/godep) when used with vendored dependencies such that the
-`GOPATH` will be prefixed with `${TRAVIS_BUILD_DIR}/Godeps/_workspace` and `PATH` will be prefixed with
-`${TRAVIS_BUILD_DIR}/Godeps/_workspace/bin`.  Additionally, if the `Godeps/_workspace/src` directory does not exist,
-`godep` will be installed and a `godep restore` will be run.
-
-It is important to note that using the older style `Godeps.json` at the top level is not supported.
-
-All of the `godep` integration steps are performed prior to the separate `go get` and makefile steps listed above.
-
-Note that the `godep` support is only activated if a custom `install` step is not specified.
+Note that the `godep` support is only activated if a custom `install` step is
+not specified.
 
 ### Installing Private Dependencies
 
@@ -97,13 +114,13 @@ As `go get` uses HTTPS to clone dependencies from GitHub rather than SSH, it
 requires a different workaround from our [recommended way of handling private
 dependencies](/user/private-dependencies).
 
-When cloning via HTTPS, git uses curl under the covers, which in turn allows you
-to specify a [.netrc](http://manpages.ubuntu.com/manpages/precise/man5/netrc.5.html) file, where you can
-store custom authentication credentials for specific domains, github.com for
-instance.
+When cloning via HTTPS, git uses curl under the covers, which in turn allows
+you to specify a [.netrc](http://manpages.ubuntu.com/manpages/precise/man5/netrc.5.html)
+file, where you can store custom authentication credentials for specific
+domains, github.com for instance.
 
-Go to your [GitHub account](https://github.com/settings/applications) and create
-a personal access token.
+Go to your [GitHub account](https://github.com/settings/applications) and
+create a personal access token.
 
 ![Screenshot of GitHub personal token](/images/personal-token.jpg)
 
@@ -124,68 +141,60 @@ machine github.com
 
 Add this to your repository and add the following steps to your .travis.yml:
 
-```yaml
+``` yaml
 before_install:
-  - cp .netrc ~
-  - chmod 600 .netrc
+- cp .netrc ~/.netrc
+- chmod 600 ~/.netrc
 ```
+{: data-file=".travis.yml"}
 
-You can leave out the second step if your .netrc already has access permissions
-set only for the owner. That's a requirement for it to be read from curl.
+## Default Build Script
 
-## Default Test Script
+Go projects assume that either Make or Go build tool are used by default. In
+case there is a Makefile in the repository root, the default command Travis CI
+will use to run your project test suite is
 
-Go projects on travis-ci.org assume that either Make or Go build tool are used by default. In case there is a Makefile
-in the repository root, the default command Travis CI will use to run your project test suite is
-
-```bash
+``` bash
 make
 ```
 
 In case there is no Makefile, it will be
 
-```bash
-go test -v ./...
+``` bash
+go test ${gobuild_args} ./...
 ```
 
 instead.
 
-Projects that find this sufficient can use a very minimalistic .travis.yml file:
+These default commands can be overridden as described in the [general build
+configuration](/user/customizing-the-build/) guide. For example, to add the
+`-v` flag, override the `script:` key in `.travis.yml` like this:
 
-```yaml
-language: go
+``` yaml
+script: go test -v ./...
 ```
+{: data-file=".travis.yml"}
 
-This can be overridden as described in the [general build configuration](/user/customizing-the-build/) guide. For example,
-to omit the `-v` flag, override the `script:` key in `.travis.yml` like this:
+The arguments passed to the default `go test` command may be overridden by
+specifying `gobuild_args:` at the top level of the config, e.g.:
 
-```yaml
-script: go test ./...
-```
-
-The arguments passed to the default `go test` command may be overridden by specifying `gobuild_args:` at the top level
-of the config, e.g.:
-
-```yaml
+``` yaml
 gobuild_args: -x -ldflags "-X main.VersionString v1.2.3"
 ```
+{: data-file=".travis.yml"}
 
 which will result in the script step being:
 
-```bash
+``` bash
 go test -x -ldflags "-X main.VersionString v1.2.3" ./...
 ```
 
 To build by running Scons without arguments, use this:
 
-```yaml
+``` yaml
 script: scons
 ```
-
-## Build Matrix
-
-For Go projects, `env` and `go` can be given as arrays
-to construct a build matrix.
+{: data-file=".travis.yml"}
 
 ## Environment Variable
 
@@ -195,16 +204,25 @@ The version of Go a job is using is available as:
 TRAVIS_GO_VERSION
 ```
 
-Please note that this will expand to the real Go version, for example `1.7.4`,
-also when `go: 1.7.x` was specified. Comparing this value in for example the
-deploy section could look like this:
+This may contain `.x` at the end, as described above.
+Use of this variable in the deployment condition should
+take this possibility into consideration.
+For example:
 
 ```yaml
+go:
+  - 1.7.x
+⋮
 deploy:
   ...
   on:
-    condition: $TRAVIS_GO_VERSION =~ ^1\.7\.[0-9]+$
+    condition: $TRAVIS_GO_VERSION =~ ^1\.7
 ```
+{: data-file=".travis.yml"}
+
+## Build Config Reference
+
+You can find more information on the build config format for [Go](https://config.travis-ci.com/ref/language/go) in our [Travis CI Build Config Reference](https://config.travis-ci.com/).
 
 ## Examples
 

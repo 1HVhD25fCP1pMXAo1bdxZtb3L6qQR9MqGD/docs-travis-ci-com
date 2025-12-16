@@ -1,12 +1,13 @@
 ---
 title: Catalyze Deployment
 layout: en
-permalink: /user/deployment/catalyze/
+deploy: v1
+
 ---
 
-<div id="toc"></div>
 
-Travis CI can automatically deploy to [Catalyze](https://www.catalye.io/) after
+
+Travis CI can automatically deploy to [Catalyze](https://www.catalyze.io/) after
 a successful build.
 
 Before configuring your `.travis.yml` you need to:
@@ -23,6 +24,8 @@ Before configuring your `.travis.yml` you need to:
          provider: catalyze
          target: "ssh://git@git.catalyzeapps.com:2222/app1234.git"
        ```
+       {: data-file=".travis.yml"}
+
 2. Set up a deployment key to Catalyze for Travis CI:
     1. Install the Travis CI [command line client](https://github.com/travis-ci/travis.rb).
     2. Get the public SSH key for your Travis CI project and save it to a file by running
@@ -53,6 +56,7 @@ Before configuring your `.travis.yml` you need to:
        ```yaml
        before_deploy:  echo "[git.catalyzeapps.com]:2222 ecdsa-sha2-nistp256 BBBB12abZmKlLXNo..." >> ~/.ssh/known_hosts
        ```
+       {: data-file=".travis.yml"}
 
 ### Deploying a subset of your Files
 
@@ -66,6 +70,7 @@ deploy:
   skip_cleanup: true
   path: "build"
 ```
+{: data-file=".travis.yml"}
 
 ### Running commands before and after deploy
 
@@ -73,7 +78,7 @@ Sometimes you want to run commands before or after deploying. You can use
 the `before_deploy` and `after_deploy` stages for this. These will only be
 triggered if Travis CI is actually deploying.
 
-```
+```yaml
 before_deploy: "echo 'ready?'"
 deploy:
   ..
@@ -81,3 +86,4 @@ after_deploy:
   - ./after_deploy_1.sh
   - ./after_deploy_2.sh
 ```
+{: data-file=".travis.yml"}

@@ -1,110 +1,114 @@
 ---
 title: Building a Perl Project
 layout: en
-permalink: /user/languages/perl/
+
 ---
 
-### What This Guide Covers
+<div id="toc"></div>
 
-This guide covers build environment and configuration topics specific to Perl projects. Please make sure to read our [Getting Started](/user/getting-started/) and [general build configuration](/user/customizing-the-build/) guides first.
+<aside markdown="block" class="ataglance">
 
-Perl builds are not available on the OSX environment.
+| Perl                                        | Default                                   |
+|:--------------------------------------------|:------------------------------------------|
+| [Default `install`](#Dependency-Management) | `cpanm --quiet --installdeps --notest .`  |
+| [Default `script`](#Default-Build-Script)   | Varies                                    |
+| [Matrix keys](#Build-Matrix)                | `perl`, `env`                             |
+| Support                                     | [Travis CI](mailto:support@travis-ci.com) |
 
-## Choosing Perl versions to test against
-
-Perl workers on travis-ci.org use [Perlbrew](http://perlbrew.pl/) to provide several Perl versions your projects can be tested against. To specify them, use the `perl:` key in your `.travis.yml` file, for example:
-
-```yaml
-language: perl
-perl:
-  - "5.22"
-  - "5.20"
-  - "5.18"
-```
-
-A more extensive example:
+Minimal example:
 
 ```yaml
 language: perl
 perl:
-  - "5.22"
-  - "5.20"
-  - "5.18"
-  - "5.16"
-  - "5.14"
+  - "5.28"
 ```
+{: data-file=".travis.yml"}
 
-As time goes, new releases come out and we upgrade both Perlbrew and Perls, aliases like `5.14` will float and point to different exact versions, patch levels and so on.
+</aside>
 
-For precise versions pre-installed on the VM, please consult "Build system information" in the build log.
+## What This Guide Covers
 
-*Perl versions earlier than 5.8 are not and will not be provided. Please do not list them in `.travis.yml`.*
+{{ site.data.snippets.linux_note }}
 
-### Perl runtimes with `-Duseshrplib`
+Perl builds are not available on the OS X environment.
 
-Additionally, Perl 5.18 and 5.20 with `-Duseshrplib` are available as
-`5.18-shrplib` and `5.20-shrplib`, respectively.
+The rest of this guide covers configuring Perl projects in Travis CI. If you're
+new to Travis CI please read our [Getting Started](/user/getting-started/) and
+[build configuration](/user/customizing-the-build/) guides first.
 
-## Default Perl Version
+## Specifying Perl versions
 
-If you leave the `perl` key out of your `.travis.yml`, Travis CI will use Perl 5.14.
+Travis CI uses [Perlbrew](http://perlbrew.pl/) to provide several Perl versions
+you can test your projects against:
 
-## Default Test Script
-
-### Module::Build
-
-If your repository has Build.PL in the root, it will be used to generate the build script:
-
-```bash
-perl Build.PL && ./Build test
+```yaml
+language: perl
+perl:
+  - "5.30"
+  - "5.28"
+  - "5.26"
 ```
+{: data-file=".travis.yml"}
 
-### EUMM
+These versions specified by `major.minor` numbers are aliases to exact patch
+levels, which are subject to change. For precise versions pre-installed on the
+VM, please consult "Build system information" in the build log.
 
-If your repository has Makefile.PL in the root, it will be used like so
+> Perl versions earlier than 5.8 are not supported.
 
-```bash
-perl Makefile.PL && make test
-```
+### Perl runtimes with threading support
 
-If neither Module::Build nor EUMM build files are found, Travis CI will fall back to running
+{{ site.data.language-details.perl.threading }}
 
-```bash
-make test
-```
+## Default Build Script
 
-It is possible to override test command as described in the [general build configuration](/user/customizing-the-build/) guide.
+The default build script varies according to your project:
+
+* if your repository has `Build.PL` in the root:
+
+  ```bash
+  perl Build.PL && ./Build test
+  ```
+* if your repository has Makefile.PL in the root:
+
+  ```bash
+  perl Makefile.PL && make test
+  ```
+
+* if neither is found:
+
+  ```bash
+  make test
+  ```
 
 ## Dependency Management
 
-### Travis CI uses cpanm
-
-By default Travis CI use `cpanm` to manage your project's dependencies. It is possible to override dependency installation command as described in the [general build configuration](/user/customizing-the-build/) guide.
-
-The exact default command is
+By default Travis CI use `cpanm` to manage your project's dependencies.
 
 ```bash
 cpanm --quiet --installdeps --notest .
 ```
 
-### When Overriding Build Commands, Do Not Use sudo
+### When Overriding Build Commands, Do Not Use `sudo`
 
-When overriding `install:` key to tweak dependency installation command (for example, to run cpanm with verbosity flags), do not use sudo.
-Travis CI Environment has Perls installed via Perlbrew in non-privileged user $HOME directory. Using sudo will result in dependencies
-being installed in unexpected (for Travis CI Perl builder) locations and they won't load.
+When overriding `install:` key to tweak dependency installation command (for
+example, to run cpanm with verbosity flags), do not use `sudo`. Travis CI
+Environment has Perls installed via Perlbrew in non-privileged user's `$HOME`
+directory. Using `sudo` will result in dependencies being installed in unexpected
+(for Travis CI Perl builder) locations and they won't load.
 
 ## Build Matrix
 
 For Perl projects, `env` and `perl` can be given as arrays
 to construct a build matrix.
 
-## Environment Variable
+## Environment Variables
 
-The version of Perl a job is using is available as:
+The version of Perl a job is using is available as `TRAVIS_PERL_VERSION`.
 
-```
-TRAVIS_PERL_VERSION
-```
+## Build Config Reference
+
+You can find more information on the build config format for [Perl](https://config.travis-ci.com/ref/language/perl) in our [Travis CI Build Config Reference](https://config.travis-ci.com/).
 
 ## Examples
 

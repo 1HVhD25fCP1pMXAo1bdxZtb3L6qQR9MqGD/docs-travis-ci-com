@@ -1,7 +1,8 @@
 ---
 title: Script deployment
 layout: en
-permalink: /user/deployment/script/
+deploy: v1
+
 ---
 
 If your deployment needs more customization than the `after_success` method allows,
@@ -12,14 +13,13 @@ The following example runs `scripts/deploy.sh` on the `develop` branch of your r
 ```yaml
 deploy:
   provider: script
-  script: scripts/deploy.sh
+  script: bash scripts/deploy.sh
   on:
     branch: develop
 ```
+{: data-file=".travis.yml"}
 
-`script` must be a scalar pointing to an executable file or command.
-
-If you need to run multiple commands, write a executable wrapper script that runs them all.
+If you need to run multiple commands, write a executable wrapper script that runs them all. The argument to `script:` in the script deployment provider needs to be a single command.
 
 If the script returns a nonzero status, deployment is considered
 a failure, and the build will be marked as "errored".
@@ -32,39 +32,42 @@ It is possible to pass arguments to a script deployment.
 deploy:
   # deploy develop to the staging environment
   - provider: script
-    script: scripts/deploy.sh staging
+    script: bash scripts/deploy.sh staging
     on:
       branch: develop
   # deploy master to production
   - provider: script
-    script: scripts/deploy.sh production
+    script: bash scripts/deploy.sh production
     on:
       branch: master
 ```
+{: data-file=".travis.yml"}
 
-The script has access to all the usual [environment variables](/user/environment-variables/#Default-Environment-Variables).
+The script has access to all the usual [environment variables](/user/environment-variables/#default-environment-variables).
 
 ```yaml
 deploy:
   provider: script
-  script: scripts/deploy.sh production $TRAVIS_TAG
+  script: bash scripts/deploy.sh production $TRAVIS_TAG
   on:
     tags: true
     all_branches: true
 ```
+{: data-file=".travis.yml"}
 
-## Deployment is executed by Ruby 1.9.3
+## Ruby version
 
-In order to ensure that deployments are executed reliably, we use a version of Ruby that is pre-installed on all of our build images.
+To ensure that deployments run consistently, we use the version of Ruby that is
+pre-installed on all of our build images, which may change when images are updated.
 
-Currently, this is Ruby 1.9.3.
+* The `travis_internal_ruby` function prints the exact pre-installed Ruby version
 
-A side effect of this is that, if you need to execute a command
-that requires a different Ruby, you need to execute it explicitly.
-For example,
+If you need to run a command that requires a different Ruby version than the
+pre-installed default, you need to set it explicitly:
 
-{% highlight yaml %}
+```yaml
 deploy:
   provider: script
-  script: rvm $TRAVIS_RUBY_VERSION do script.rb
-{% endhighlight %}
+  script: rvm use $TRAVIS_RUBY_VERSION do script.rb
+```
+{: data-file=".travis.yml"}

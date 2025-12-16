@@ -1,14 +1,14 @@
 ---
-title: Setting up Databases
+title: Setting up Databases and Services
 layout: en
-permalink: /user/database-setup/
+
 redirect_from:
-  - /user/using-postgresql/
+   - /user/using-postgresql/
 ---
 
 This guide covers setting up the most popular databases and other services in the Travis CI environment.
 
-<div id="toc"></div>
+You can check databases and services availability in the build environment you are using [here](https://docs.travis-ci.com/user/reference/overview/).
 
 All services use default settings, with the exception of some added users and relaxed security settings.
 
@@ -21,6 +21,7 @@ to build scripts. Start services by adding them to the `services:` section of yo
 ```yaml
 services: mongodb
 ```
+{: data-file=".travis.yml"}
 
 > If you install a service in the `addons:` section, such as MariaDB, you do not need to add it to the `services:` section as well.
 
@@ -32,9 +33,9 @@ services:
   - rabbitmq
   - memcached
 ```
+{: data-file=".travis.yml"}
 
-> Note that this feature only works for services we provision in our [CI environment](/user/ci-environment/). If you download Apache Jackrabbit
-> you still have to start it in a `before_install` step.
+> If you download and install a service manually, you also have to start it in a `before_install` step. The `services` key only works for services we provision.
 
 ## MySQL
 
@@ -44,6 +45,7 @@ Start MySQL in your `.travis.yml`:
 services:
   - mysql
 ```
+{: data-file=".travis.yml"}
 
 MySQL binds to `127.0.0.1` and a socket defined in `~travis/.my.cnf` and
 requires authentication.  You can connect using the username `travis` or `root`
@@ -51,6 +53,13 @@ and a blank password.
 
 > Note that the `travis` user does not have the heightened privileges that the
 > `root` user does.
+
+
+|       | Ubuntu Precise | Ubuntu Trusty | Ubuntu Xenial | Ubuntu Bionic |
+|:------|:---------------|:--------------|:--------------|:--------------|
+|  MySQL | 5.5.x          | 5.6.x         | 5.7.x        | 5.7.x         |
+
+You can also [install MySQL 5.7](#mysql-57) on Ubuntu Trusty.
 
 ### Using MySQL with ActiveRecord
 
@@ -63,6 +72,7 @@ test:
   username: travis
   encoding: utf8
 ```
+{: data-file="config/database.yml"}
 
 You might have to create the `myapp_test` database first, for example in
 the `before_install` step in `.travis.yml`:
@@ -71,6 +81,7 @@ the `before_install` step in `.travis.yml`:
 before_install:
   - mysql -e 'CREATE DATABASE myapp_test;'
 ```
+{: data-file=".travis.yml"}
 
 ### Note on `test` database
 
@@ -86,11 +97,14 @@ The `test` database may be created if needed, for example in the
 before_install:
   - mysql -e 'CREATE DATABASE IF NOT EXISTS test;'
 ```
+{: data-file=".travis.yml"}
 
-### MySQL 5.6
 
-The recommended way to get MySQL 5.6 is switching to our [Trusty CI
-Environment](/user/trusty-ci-environment/).
+### MySQL 5.7
+
+MySQL 5.7 is the default on the Xenial (`dist: xenial`) and Bionic (`dist: bionic`) images.
+
+> Since July 21st 2019, MySQL 5.7 is not supported on Ubuntu Trusty (14.04) anymore. See [MySQL Product Support EOL Announcements](https://www.mysql.com/support/eol-notice.html) and [this post](https://forums.mysql.com/read.php?11,677237,677268#msg-677268) in the MySQL Forums.
 
 ## PostgreSQL
 
@@ -100,6 +114,7 @@ Start PostgreSQL in your `.travis.yml`:
 services:
   - postgresql
 ```
+{: data-file=".travis.yml"}
 
 ### Using PostgreSQL in your Builds
 
@@ -111,6 +126,7 @@ Create a database for your application by adding a line to your .travis.yml:
 before_script:
   - psql -c 'create database travis_ci_test;' -U postgres
 ```
+{: data-file=".travis.yml"}
 
 For a Rails application, you can now use the following `database.yml` configuration to access the database locally:
 
@@ -119,6 +135,7 @@ test:
   adapter: postgresql
   database: travis_ci_test
 ```
+{: data-file="database.yml"}
 
 If your local test setup uses different credentials or settings to access the local test database, we recommend putting these settings in a `database.yml.travis` in your repository and copying that over as part of your build:
 
@@ -126,82 +143,60 @@ If your local test setup uses different credentials or settings to access the lo
 before_script:
   - cp config/database.yml.travis config/database.yml
 ```
+{: data-file=".travis.yml"}
 
 ### Using a different PostgreSQL Version
 
-The Travis CI build environments use version 9.1 by default, but other versions from the official [PostgreSQL APT repository](http://apt.postgresql.org) are also available. To use a version other than the default, specify only the **major.minor** version in your `.travis.yml`:
+The Travis CI build environments use version 9.2 by default on Trusty images, but other versions
+from the official [PostgreSQL APT repository](http://apt.postgresql.org) are
+also available. To use a version other than the default, specify only the
+**major.minor** version in your `.travis.yml`:
 
 ```yaml
 addons:
   postgresql: "9.4"
 ```
+{: data-file=".travis.yml"}
 
-The following versions are available on Linux builds:
+Many PostgreSQL versions have been preinstalled in our build environments, and
+others may be added and activated at build time by using a combination of the
+`postgresql` and `apt` addons along with a global env var override for `PGPORT`:
 
-| PostgreSQL | sudo enabled precise | sudo enabled trusty | container precise | container trusty |
-| :--------: | :------------------: | :-----------------: | :---------------: | :--------------: |
-|     9.1    |          yes         |                     |        yes        |                  |
-|     9.2    |          yes         |         yes         |        yes        |        yes       |
-|     9.3    |          yes         |         yes         |        yes        |        yes       |
-|     9.4    |          yes         |         yes         |        yes        |        yes       |
-|     9.5    |          yes         |         yes         |                   |        yes       |
-|     9.6    |                      |         yes         |                   |        yes       |
-
-On OSX, the following versions are installed:
-
-|     image     | version |
-| :-----------: | :-----: |
-|    xcode61    |   9.3   |
-| beta-xcode6.1 |   9.3   |
-|    xcode6.4   |   9.4   |
-|    xcode7.3   |   9.5   |
-|     xcode8    |   9.5   |
+``` yaml
+addons:
+  postgresql: "10"
+  apt:
+    packages:
+    - postgresql-10
+    - postgresql-client-10
+env:
+  global:
+  - PGPORT=5433
+```
+{: data-file=".travis.yml"}
 
 ### Using PostGIS
 
-All installed versions of PostgreSQL include PostGIS.
-
-You need to activate the extension in your `.travis.yml`:
+Install the version of PostGIS that matches your PostgreSQL version, and activate the PostGIS extension using:
 
 ```yaml
+addons:
+  postgresql: 9.6
+  apt:
+    packages:
+    - postgresql-9.6-postgis-2.3
 before_script:
   - psql -U postgres -c "create extension postgis"
 ```
+{: data-file=".travis.yml"}
 
 ### PostgreSQL and Locales
 
-The following locales are installed on Travis CI build environements:
-
-- C
-- C.UTF-8
-- en_AG
-- en_AG.utf8
-- en_AU.utf8
-- en_BW.utf8
-- en_CA.utf8
-- en_DK.utf8
-- en_GB.utf8
-- en_HK.utf8
-- en_IE.utf8
-- en_IN
-- en_IN.utf8
-- en_NG
-- en_NG.utf8
-- en_NZ.utf8
-- en_PH.utf8
-- en_SG.utf8
-- en_US.utf8
-- en_ZA.utf8
-- en_ZM
-- en_ZM.utf8
-- en_ZW.utf8
-- POSIX
-
-You can find what language packs are currently available for Ubuntu 12.04 [on the packages site.](http://packages.ubuntu.com/search?keywords=language-pack&searchon=names&suite=precise§ion=all)
+The Travis CI build environment comes with a number of pre-installed locales, but you can also install additional ones, should you require them.
 
 #### Installing Locales
 
-The following example shows the lines you need to add to your `.travis.yml` to install the Spanish language pack. The `sudo` command is not available on [container based infrastructure](/user/workers/container-based-infrastructure) so you currently cannot install locales on it.
+The following example shows the lines you need to add to your `.travis.yml` to install the Spanish language pack.
 
 > Note that you need to remove the PostgreSQL version from the `addons` section of your .travis.yml:
 
@@ -212,6 +207,26 @@ before_install:
   - sudo /etc/init.d/postgresql stop
   - sudo /etc/init.d/postgresql start 9.3
 ```
+{: data-file=".travis.yml"}
+
+### Using `pg_config`
+
+If your builds rely on the `pg_config` command, you need to install an additional
+apt package `postgresql-server-dev-X.Y`, where `X.Y` matches the version of PostgreSQL
+you are using.
+
+For example:
+
+```yaml
+addons:
+  postgresql: '9.4'
+  apt:
+    packages:
+      - postgresql-server-dev-9.4
+```
+{: data-file=".travis.yml"}
+
+See [this GitHub issue](https://github.com/travis-ci/travis-ci/issues/9011) for additional details.
 
 ## MariaDB
 
@@ -223,6 +238,7 @@ To use MariaDB, specify the "major.minor" version you want to use in your `.trav
 addons:
   mariadb: '10.0'
 ```
+{: data-file=".travis.yml"}
 
 The version number is exported as the `TRAVIS_MARIADB_VERSION` environment variable.
 
@@ -251,6 +267,7 @@ test:
   database: ":memory:"
   timeout: 500
 ```
+{: data-file="config/database.yml"}
 
 Or if you're not using a `config/database.yml`, connect to the database manually:
 
@@ -267,6 +284,7 @@ Start MongoDB in your `.travis.yml`:
 services:
   - mongodb
 ```
+{: data-file=".travis.yml"}
 
 MongoDB binds to 127.0.0.1 and requires no authentication or database creation up front. If you add an `admin` user authentication is enabled, since `mongod` is started with the `--auth` argument.
 
@@ -276,8 +294,9 @@ To create users for your database, add a `before_script` section to your `.travi
 
 ```yaml
 before_script:
-  - mongo mydb_test --eval 'db.addUser("travis", "test");'
+  - mongo mydb_test --eval 'db.createUser({user:"travis",pwd:"test",roles:["readWrite"]});'
 ```
+{: data-file=".travis.yml"}
 
 ### MongoDB does not immediately accept connections
 
@@ -291,8 +310,9 @@ Add the following `before_script` to your `.travis.yml` to wait before connectin
 ```yaml
 before_script:
   - sleep 15
-  - mongo mydb_test --eval 'db.addUser("travis", "test");'
+  - mongo mydb_test --eval 'db.createUser({user:"travis",pwd:"test",roles:["readWrite"]});'
 ```
+{: data-file=".travis.yml"}
 
 ## CouchDB
 
@@ -302,6 +322,7 @@ Start CouchDB in your `.travis.yml`:
 services:
   - couchdb
 ```
+{: data-file=".travis.yml"}
 
 CouchDB binds to 127.0.0.1, uses default configuration and does not require authentication (in CouchDB terms it runs in admin party).
 
@@ -311,10 +332,11 @@ Before using CouchDB you need to create the database as part of your build proce
 before_script:
   - curl -X PUT localhost:5984/myapp_test
 ```
+{: data-file=".travis.yml"}
 
 ## RabbitMQ
 
-RabbitMQ requires `setuid` flags, so you can only run RabbitMQ on standard, OSX or Trusty infrastructure (ie, your `.travis.yml` must contain `sudo: required`).
+RabbitMQ requires `setuid` flags, so you can only run RabbitMQ as a service on macOS or Ubuntu Trusty infrastructure.
 
 Start RabbitMQ in your `.travis.yml`:
 
@@ -322,6 +344,7 @@ Start RabbitMQ in your `.travis.yml`:
 services:
   - rabbitmq
 ```
+{: data-file=".travis.yml"}
 
 RabbitMQ uses the default configuration:
 
@@ -331,7 +354,17 @@ RabbitMQ uses the default configuration:
 
 You can set up more vhosts and roles in the `before_script` section of your `.travis.yml`.
 
+RabbitMQ [can be launched](https://docs.travis-ci.com/user/reference/xenial/#third-party-apt-repositories-removed) on Ubuntu Xenial using the APT addon in `.travis.yml`:
+```yaml
+addons:
+  apt:
+    packages:
+    - rabbitmq-server 
+```
+
 ## Riak
+
+> Riak is only available in the [Ubuntu Trusty environment](/user/reference/trusty/).
 
 Start Riak in your `.travis.yml`:
 
@@ -339,10 +372,11 @@ Start Riak in your `.travis.yml`:
 services:
   - riak
 ```
+{: data-file=".travis.yml"}
 
-Riak uses the default configuration apart from the storage backend, which is [LevelDB](http://docs.basho.com/riak/kv/2.1.4/setup/planning/backend/leveldb/).
+Riak uses the default configuration with Bitcask as storage backend.
 
-Riak Search is enabled.
+Riak Search is deactivated by default.
 
 ## Memcached
 
@@ -352,6 +386,7 @@ Start Memcached service in your `.travis.yml`:
 services:
   - memcached
 ```
+{: data-file=".travis.yml"}
 
 Memcached uses the default configuration and binds to localhost.
 
@@ -363,6 +398,7 @@ Start Redis in your `.travis.yml`:
 services:
   - redis-server
 ```
+{: data-file=".travis.yml"}
 
 Redis uses the default configuration and is available on localhost.
 
@@ -374,8 +410,9 @@ Start Cassandra in your `.travis.yml`:
 services:
   - cassandra
 ```
+{: data-file=".travis.yml"}
 
-Cassandra is provided by [Datastax Community Edition](http://www.datastax.com/products/community) and uses the default configuration. It is available on 127.0.0.1.
+Cassandra is downloaded from the [Apache apt repository](http://www.apache.org/dist/cassandra/debian) and uses the default configuration. It is available on 127.0.0.1.
 
 ### Installing older versions of Cassandra
 
@@ -386,21 +423,20 @@ before_install:
   - sudo rm -rf /var/lib/cassandra/*
   - wget http://www.us.apache.org/dist/cassandra/1.2.18/apache-cassandra-1.2.18-bin.tar.gz && tar -xvzf apache-cassandra-1.2.18-bin.tar.gz && sudo sh apache-cassandra-1.2.18/bin/cassandra
 ```
+{: data-file=".travis.yml"}
 
-> If you're using [Container-based infrastructure](/user/ci-environment/#Virtualization-environments) you won't be able to install other versions of Cassandra as the `sudo` command is not available.
 
-## Neo4J
+## Neo4j
 
-Start Neo4J in your `.travis.yml`:
+Start Neo4j in your `.travis.yml`:
 
 ```yaml
 services:
   - neo4j
 ```
+{: data-file=".travis.yml"}
 
-Neo4J Server uses default configuration and binds to localhost on port 7474.
-
-> Neo4j does not start on container-based infrastructure. See <a href="https://github.com/travis-ci/travis-ci/issues/3243">https&#x3A;//github.com/travis-ci/travis-ci/issues/3243</a>
+Neo4j Server uses default configuration and binds to localhost on port 7474.
 
 ## ElasticSearch
 
@@ -410,6 +446,7 @@ Start ElasticSearch in your `.travis.yml`:
 services:
   - elasticsearch
 ```
+{: data-file=".travis.yml"}
 
 ElasticSearch takes few seconds to start, to make sure it is available when the build script runs add a small delay to your build script:
 
@@ -417,6 +454,7 @@ ElasticSearch takes few seconds to start, to make sure it is available when the 
 before_script:
   - sleep 10
 ```
+{: data-file=".travis.yml"}
 
 ElasticSearch uses the default configuration and is available on 127.0.0.1.
 
@@ -428,10 +466,9 @@ You can overwrite the installed ElasticSearch with the version you need (e.g., 2
 before_install:
   - curl -O https://download.elastic.co/elasticsearch/release/org/elasticsearch/distribution/deb/elasticsearch/2.3.0/elasticsearch-2.3.0.deb && sudo dpkg -i --force-confnew elasticsearch-2.3.0.deb && sudo service elasticsearch restart
 ```
+{: data-file=".travis.yml"}
 
 We advise verifying the validity of the download URL [on ElasticSearch's website](https://www.elastic.co/downloads/elasticsearch).
-
-> `sudo` is not available on [Container-based infrastructure](/user/ci-environment/#Virtualization-environments).
 
 ### Truncated Output in the Build Log
 
@@ -454,6 +491,7 @@ To use RethinkDB with Travis CI, list it as an addon in the `.travis.yml` config
 addons:
   rethinkdb: '2.3.4'
 ```
+{: data-file=".travis.yml"}
 
 If you specify a partial version number, the addon will install and run the latest version that matches. For example, `'2.3'` will match the latest RethinkDB version in the `2.3.x` line.
 
@@ -469,15 +507,15 @@ When enabled, RethinkDB will start on `localhost` at the default port (`28015`).
 If you need to run multiple builds using different databases, you can configure environment variables
 and a `before_script` or `before_install` line to create a build matrix.
 
-### Using environemnt variables and a before_script step
+### Using environment variables and a before_script step
 
 Use the `DB` environment variable to specify the name of the database configuration. Locally you would run:
 
-```sh
+```bash
 DB=postgres [commands to run your tests]
 ```
 
-On Travis CI you want to create a [build matrix](/user/customizing-the-build/#Build-Matrix) of three builds each having the `DB` variable exported with a different value, and for that you can use the `env` option in `.travis.yml`:
+On Travis CI you want to create a [build matrix](/user/customizing-the-build/#build-matrix) of three builds each having the `DB` variable exported with a different value, and for that you can use the `env` option in `.travis.yml`:
 
 ```yaml
 env:
@@ -485,18 +523,20 @@ env:
   - DB=mysql
   - DB=postgres
 ```
+{: data-file=".travis.yml"}
 
 Then you can use those values in a `before_install` (or `before_script`) step to
 set up each database. For example:
 
 ```yaml
 before_script:
-  - sh -c "if [ '$DB' = 'pgsql' ]; then psql -c 'DROP DATABASE IF EXISTS tests;' -U postgres; fi"
-  - sh -c "if [ '$DB' = 'pgsql' ]; then psql -c 'DROP DATABASE IF EXISTS tests_tmp;' -U postgres; fi"
-  - sh -c "if [ '$DB' = 'pgsql' ]; then psql -c 'CREATE DATABASE tests;' -U postgres; fi"
-  - sh -c "if [ '$DB' = 'pgsql' ]; then psql -c 'CREATE DATABASE tests_tmp;' -U postgres; fi"
+  - sh -c "if [ '$DB' = 'postgres' ]; then psql -c 'DROP DATABASE IF EXISTS tests;' -U postgres; fi"
+  - sh -c "if [ '$DB' = 'postgres' ]; then psql -c 'DROP DATABASE IF EXISTS tests_tmp;' -U postgres; fi"
+  - sh -c "if [ '$DB' = 'postgres' ]; then psql -c 'CREATE DATABASE tests;' -U postgres; fi"
+  - sh -c "if [ '$DB' = 'postgres' ]; then psql -c 'CREATE DATABASE tests_tmp;' -U postgres; fi"
   - sh -c "if [ '$DB' = 'mysql' ]; then mysql -e 'CREATE DATABASE IF NOT EXISTS tests_tmp; CREATE DATABASE IF NOT EXISTS tests;'; fi"
 ```
+{: data-file=".travis.yml"}
 
 > Travis CI does not have any special support for these variables, it just
 > creates three builds with different exported values. It is up to your build
@@ -524,6 +564,7 @@ postgres:
   database: myapp_test
   username: postgres
 ```
+{: data-file="test/database.yml"}
 
 Then, in your test suite, read that data into a configurations hash:
 

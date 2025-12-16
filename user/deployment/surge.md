@@ -1,7 +1,8 @@
 ---
 title: Surge.sh Deployment
 layout: en
-permalink: /user/deployment/surge/
+deploy: v1
+
 ---
 
 Travis CI can deploy your static files to [Surge.sh](https://surge.sh/) after a successful build. Builds triggered from Pull Requests will never trigger a deploy.
@@ -27,8 +28,9 @@ Example:
 deploy:
   provider: surge
   project: ./static/
-  domain: example.surge.sh  
+  domain: example.surge.sh
 ```
+{: data-file=".travis.yml"}
 
 ### Generated content
 
@@ -39,6 +41,7 @@ deploy:
   ...
   skip_cleanup: true
 ```
+{: data-file=".travis.yml"}
 
 It is suggested that you generate your files during the `script` step or the `before_deploy` step.
 
@@ -52,8 +55,10 @@ By default, Travis CI will only deploy from your `master` branch. You can specif
 ```yaml
 deploy:
   ...
-  on: myProductionBranch
+  on:
+    branch: myProductionBranch
 ```
+{: data-file=".travis.yml"}
 
 To deploy from all branches set the deploy->on option `all_branches` to `true`
 
@@ -63,3 +68,4 @@ deploy:
   on:
     all_branches: true
 ```
+{: data-file=".travis.yml"}

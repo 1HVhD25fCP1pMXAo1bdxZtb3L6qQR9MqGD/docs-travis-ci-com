@@ -1,15 +1,16 @@
 ---
 title: Puppet Forge Deployment
 layout: en
-permalink: /user/deployment/puppetforge/
+deploy: v1
+
 ---
 
-<div id="toc"></div>
+
 
 Travis CI can automatically deploy your modules to [Puppet Forge ](https://forge.puppet.com/) or to your own Forge instance after a successful build.
 
 To deploy to Puppet Forge, add your Puppet Forge username and your
-[encrypted](/user/encryption-keys/#Usage) Puppet Forge password to your
+[encrypted](/user/encryption-keys/#usage) Puppet Forge password to your
 `.travis.yml`:
 
 ```yaml
@@ -19,6 +20,7 @@ deploy:
   password:
     secure: "YOUR ENCRYPTED PASSWORD"
 ```
+{: data-file=".travis.yml"}
 
 ## Deploying to a custom forge
 
@@ -34,6 +36,7 @@ deploy:
     secure: "YOUR ENCRYPTED PASSWORD"
   url: https://forgeapi.example.com/
 ```
+{: data-file=".travis.yml"}
 
 ## Running commands before and after deploy
 
@@ -41,7 +44,7 @@ Sometimes you want to run commands before or after deploying. You can use
 the `before_deploy` and `after_deploy` stages for this. These will only be
 triggered if Travis CI is actually deploying.
 
-```
+```yaml
 before_deploy: "echo 'ready?'"
 deploy:
   ..
@@ -49,3 +52,4 @@ after_deploy:
   - ./after_deploy_1.sh
   - ./after_deploy_2.sh
 ```
+{: data-file=".travis.yml"}
